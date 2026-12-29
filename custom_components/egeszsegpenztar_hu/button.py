@@ -4,11 +4,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import GondiEntry
-from .entity import GondiEntity
+from .entity import GondiEntity, remove_entity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GondiEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Gomb felvétele."""
+    if entry.runtime_data.manual:  # kézi módban a kód beírása frissít
+        remove_entity(hass, entry, "button", "refresh")
+        return
     add([GondiRefresh(entry.runtime_data, "refresh")])
 
 

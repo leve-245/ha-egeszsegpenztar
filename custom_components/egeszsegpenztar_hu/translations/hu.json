@@ -10,9 +10,38 @@
           "password": "Jelszó"
         }
       },
+      "totp": {
+        "title": "Hitelesítő kulcs",
+        "description": "Add meg a kulcsot, amit a pénztár a kétfaktoros azonosítás beállításakor mutat (betűk és számok a QR-kód mellett), ne a 6 jegyű kódot. A kulcs ebben a Home Assistantban tárolódik, a jelszó mellett: aki hozzáfér, mindkettőt megkapja. {detail}",
+        "data": {
+          "totp_secret": "Hitelesítő kulcs"
+        }
+      },
       "reauth_confirm": {
         "title": "Új jelszó kell",
         "description": "A portál visszautasította a belépést. Add meg a jelenlegi jelszavadat. {detail}",
+        "data": {
+          "password": "Jelszó"
+        }
+      },
+      "method": {
+        "title": "Hitelesítő kód",
+        "description": "Ez a pénztár belépéskor hitelesítő alkalmazás kódját is kéri. Ki adja meg?",
+        "menu_options": {
+          "totp": "A Home Assistant számolja ki (magától frissül)",
+          "code": "Én írom be (csak akkor frissül, amikor beírom)"
+        }
+      },
+      "code": {
+        "title": "Hitelesítő kód",
+        "description": "Írd be a hitelesítő alkalmazásban most látható 6 jegyű kódot. Később a kártyán vagy a „Hitelesítő kód” mezőben írhatod be, ha frissíteni szeretnél. A kulcs nem kerül a Home Assistantba. {detail}",
+        "data": {
+          "code": "6 jegyű kód"
+        }
+      },
+      "reconfigure": {
+        "title": "Belépés módosítása",
+        "description": "Add meg a portál jelszavát. {detail}",
         "data": {
           "password": "Jelszó"
         }
@@ -21,11 +50,14 @@
     "error": {
       "invalid_auth": "A portál visszautasította a belépést. Próbáld ki az adatokat a portálon, mielőtt újra megadod.",
       "cannot_connect": "A portál nem érhető el, vagy ismeretlen választ adott.",
-      "captcha": "A portál robotellenőrzést kér, így nem kérdezhető le."
+      "captcha": "A portál robotellenőrzést kér, így nem kérdezhető le.",
+      "invalid_totp": "Ez nem érvényes kulcs. A QR-kód melletti hosszú betűsor kell, nem a 6 jegyű kód.",
+      "invalid_code": "Pontosan 6 számjegy kell."
     },
     "abort": {
       "already_configured": "Ez a tagság már hozzá van adva.",
-      "reauth_successful": "A jelszó frissítve."
+      "reauth_successful": "A jelszó frissítve.",
+      "reconfigure_successful": "A beállítás frissítve."
     }
   },
   "entity": {
@@ -50,6 +82,21 @@
       },
       "last_reading": {
         "name": "Utolsó lekérdezés"
+      },
+      "used_tax_credit": {
+        "name": "Kihasznált adókedvezmény"
+      },
+      "payable_for_tax_credit": {
+        "name": "Még befizethető adókedvezménnyel"
+      },
+      "spent_this_year": {
+        "name": "Költés idén"
+      },
+      "topped_up_this_year": {
+        "name": "Jóváírás idén"
+      },
+      "last_item": {
+        "name": "Utolsó tétel"
       }
     },
     "event": {
@@ -68,6 +115,24 @@
     "button": {
       "refresh": {
         "name": "Frissítés"
+      }
+    },
+    "text": {
+      "code": {
+        "name": "Hitelesítő kód"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Beállítások",
+        "data": {
+          "show_names": "Tételek nevének mutatása"
+        },
+        "data_description": {
+          "show_names": "A patika vagy rendelő neve megjelenik a kártyán, a tranzakció eseményben, és a Home Assistant mentésébe is bekerül. Mindenki látja, aki ezt a Home Assistantot használja."
+        }
       }
     }
   }

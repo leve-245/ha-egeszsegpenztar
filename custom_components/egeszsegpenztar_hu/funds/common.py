@@ -1,7 +1,7 @@
 """Közös típusok: minden pénztár modulja ezeket használja."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 from typing import Any, Protocol
 
@@ -23,12 +23,28 @@ class CaptchaRequired(Exception):
 
 
 @dataclass(slots=True)
+class Item:
+    """Egy számlatétel; amount: a költés mínusz, a jóváírás plusz, None: nem derül ki az iránya."""
+
+    id: str
+    date: str  # ÉÉÉÉ-HH-NN
+    amount: float | None
+    pending: bool = False
+    name: str | None = None
+
+
+@dataclass(slots=True)
 class Balance:
     """Összegek forintban; None, ha a pénztár nem adja meg."""
 
     free: float
     self_help: float | None = None
     unused_tax_credit: float | None = None
+    used_tax_credit: float | None = None
+    payable_for_tax_credit: float | None = None
+    spent_this_year: float | None = None
+    topped_up_this_year: float | None = None
+    items: list[Item] = field(default_factory=list)  # a legújabb az első
 
 
 def structure(value: Any, depth: int = 0) -> Any:
@@ -50,6 +66,7 @@ class FundClient(Protocol):
     """Amit egy pénztár moduljának tudnia kell."""
 
     last_structure: Any
+    last_kinds: list[str]  # a tételek fajtái és előjelei, név és összeg nélkül
 
     async def fetch(self) -> Balance:
         """Belép, lekéri az egyenleget, kilép."""

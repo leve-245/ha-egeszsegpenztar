@@ -3,10 +3,11 @@
   "name": "Egészségpénztár",
   "codeowners": ["@leve-245"],
   "config_flow": true,
+  "dependencies": ["frontend", "http", "lovelace"],
   "documentation": "https://github.com/leve-245/ha-egeszsegpenztar",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/leve-245/ha-egeszsegpenztar/issues",
   "requirements": [],
-  "version": "0.0.1-beta"
+  "version": "0.0.2-beta"
 }

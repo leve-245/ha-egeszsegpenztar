@@ -10,9 +10,38 @@
           "password": "Password"
         }
       },
+      "totp": {
+        "title": "Authenticator key",
+        "description": "Enter the key shown when two-factor sign-in is set up (next to the QR code), not the 6-digit code. It is stored in this Home Assistant next to the password. {detail}",
+        "data": {
+          "totp_secret": "Authenticator key"
+        }
+      },
       "reauth_confirm": {
         "title": "New password needed",
         "description": "The portal rejected the sign-in. {detail}",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "method": {
+        "title": "Authenticator code",
+        "description": "This fund also asks for an authenticator code. Who provides it?",
+        "menu_options": {
+          "totp": "Home Assistant calculates it (updates by itself)",
+          "code": "I type it (updates only when I do)"
+        }
+      },
+      "code": {
+        "title": "Authenticator code",
+        "description": "Enter the 6-digit code your authenticator shows now. Later, type a new one on the card or in the \"Authenticator code\" field to update. The key is not stored. {detail}",
+        "data": {
+          "code": "6-digit code"
+        }
+      },
+      "reconfigure": {
+        "title": "Change sign-in",
+        "description": "Enter the portal password. {detail}",
         "data": {
           "password": "Password"
         }
@@ -21,11 +50,14 @@
     "error": {
       "invalid_auth": "The portal rejected the sign-in.",
       "cannot_connect": "The portal is unavailable or sent an unknown answer.",
-      "captcha": "The portal asks for a CAPTCHA."
+      "captcha": "The portal asks for a CAPTCHA.",
+      "invalid_totp": "Not a valid key. Enter the long key next to the QR code, not the 6-digit code.",
+      "invalid_code": "Exactly 6 digits are needed."
     },
     "abort": {
       "already_configured": "Already configured.",
-      "reauth_successful": "Password updated."
+      "reauth_successful": "Password updated.",
+      "reconfigure_successful": "Settings updated."
     }
   },
   "entity": {
@@ -50,6 +82,21 @@
       },
       "last_reading": {
         "name": "Last reading"
+      },
+      "used_tax_credit": {
+        "name": "Used tax credit"
+      },
+      "payable_for_tax_credit": {
+        "name": "Payable with tax credit"
+      },
+      "spent_this_year": {
+        "name": "Spent this year"
+      },
+      "topped_up_this_year": {
+        "name": "Topped up this year"
+      },
+      "last_item": {
+        "name": "Last item"
       }
     },
     "event": {
@@ -68,6 +115,24 @@
     "button": {
       "refresh": {
         "name": "Refresh"
+      }
+    },
+    "text": {
+      "code": {
+        "name": "Authenticator code"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "show_names": "Show item names"
+        },
+        "data_description": {
+          "show_names": "The name of the pharmacy or clinic appears on the card and in the transaction event, and is stored in backups. Everyone who uses this Home Assistant can see it."
+        }
       }
     }
   }

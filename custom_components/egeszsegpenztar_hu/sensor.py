@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import GondiEntry, PortalData
 from .entity import GondiEntity
+from .ledger import Row
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -32,6 +33,11 @@ SENSORS = (
     _money("balance", "mdi:heart-pulse", lambda d: d.balance.free),
     _money("self_help", "mdi:hand-heart", lambda d: d.balance.self_help),
     _money("unused_tax_credit", "mdi:cash-refund", lambda d: d.balance.unused_tax_credit),
+    _money("used_tax_credit", "mdi:cash-check", lambda d: d.balance.used_tax_credit, None),
+    _money("payable_for_tax_credit", "mdi:cash-clock", lambda d: d.balance.payable_for_tax_credit, None),
+    _money("spent_this_year", "mdi:cart", lambda d: d.balance.spent_this_year, None),
+    _money("topped_up_this_year", "mdi:cash-multiple", lambda d: d.balance.topped_up_this_year, None),
+    _money("last_item", "mdi:format-list-bulleted", lambda d: d.rows[0].item.amount if d.rows else None, None),
     _money("spent_this_month", "mdi:cart-outline", lambda d: d.spent, None),
     _money("topped_up_this_month", "mdi:cash-plus", lambda d: d.topped_up, None),
     _money("last_change", "mdi:swap-vertical", lambda d: d.change.amount if d.change else None, None),
@@ -40,6 +46,15 @@ SENSORS = (
         value=lambda d: d.read_at,
     ),
 )
+
+
+SHOWN = 20
+
+
+def _row(row: Row) -> dict:
+    item = row.item
+    attrs = {"date": item.date, "amount": item.amount, "balance": row.balance, "pending": item.pending}
+    return attrs | ({"name": item.name} if item.name else {})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GondiEntry, add: AddConfigEntryEntitiesCallback) -> None:
@@ -51,6 +66,7 @@ class GondiSensor(GondiEntity, SensorEntity):
     """Egy szenzor."""
 
     entity_description: Desc
+    _unrecorded_attributes = frozenset({"items", "name"})  # az adatbázisba ne kerüljön
 
     def __init__(self, coordinator, description: Desc) -> None:
         super().__init__(coordinator, description.key)
@@ -64,7 +80,10 @@ class GondiSensor(GondiEntity, SensorEntity):
     def extra_state_attributes(self):
         data = self.coordinator.data
         if self.entity_description.key == "last_change" and data.change:
-            return {"time": data.change.time.isoformat(), "balance": data.change.balance}
+            attrs = {"time": data.change.time.isoformat(), "balance": data.change.balance, "date": data.change.date}
+            return attrs | ({"name": data.change.name} if data.change.name else {})
+        if self.entity_description.key == "last_item":
+            return {"items": [_row(r) for r in data.rows[:SHOWN]]}
         if self.entity_description.key == "last_reading":
             return {"ok": self.coordinator.last_update_success}
         return None

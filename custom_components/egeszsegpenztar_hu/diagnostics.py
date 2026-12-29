@@ -10,5 +10,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: GondiEn
     return {
         "allapot": entry.state.value,
         "utolso_sikeres": c.last_update_success if c else None,
+        "tetelek_fajtai": c.client.last_kinds if c else None,
         "valasz_szerkezete": c.client.last_structure if c else None,
     }

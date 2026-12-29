@@ -9,7 +9,9 @@ from typing import Any
 import aiohttp
 from yarl import URL
 
-from .common import Balance, CaptchaRequired, LoginRejected, LoginUnclear, PortalError, structure
+from homeassistant.util import dt as dt_util
+
+from .common import Balance, CaptchaRequired, Item, LoginRejected, LoginUnclear, PortalError, structure
 
 BASE_URL = "https://tagiportal.gondoskodasep.hu"
 API = "/portalweb"
@@ -18,6 +20,8 @@ TIMEOUT = aiohttp.ClientTimeout(total=30)
 # Csak az az üzenet jelent elutasítást, amelyik a belépési adatokról vagy a fiók zárolásáról szól.
 _WRONG = re.compile(r"hibás|helytelen|érvénytelen|téves|rossz|nem megfelelő|nem egyezik|wrong|invalid|incorrect|\bbad\b", re.I)
 _CREDENTIAL = re.compile(r"jelsz|felhasználó|\bazonosító|e-?mail|password|credential|user ?name", re.I)
+_CREDIT = re.compile(r"jóvá|jova|befiz|credit", re.I)
+_DEBIT = re.compile(r"levon|zárol|zarol|terhel|kifiz|költ|kolt", re.I)
 _LOCKED = re.compile(r"zárol|letilt|\blocked\b|\bdisabled\b", re.I)
 
 
@@ -42,16 +46,65 @@ def login_error(status: int, body: Any) -> Exception:
     return PortalError(f"belépés: HTTP {status}")
 
 
+def _money(value: Any) -> float | None:
+    """Összeg számként vagy szövegként ("12 345 Ft")."""
+    if isinstance(value, str) and (m := re.fullmatch(r"([-−]?)([\d\s.]+)(?:,\d+)?(?:Ft|HUF)?", value.strip())):
+        digits = re.sub(r"\D", "", m[2])
+        return float(digits) * (-1 if m[1] else 1) if digits else None
+    return _number(value)
+
+
+def parse_item(raw: Any) -> Item | None:
+    """Egy számlaforgalmi tétel. Az irányt a fajtája adja, mert az összeg előjele nem biztos."""
+    if not isinstance(raw, dict) or raw.get("id") is None:
+        return None
+    date = re.match(r"(\d{4})\D(\d{2})\D(\d{2})", str(raw.get("datum") or ""))
+    amount = _money(raw.get("osszeg"))
+    if not date or amount is None:
+        return None
+    kind = str(raw.get("tipus") or "")
+    if _CREDIT.search(kind) and amount >= 0:
+        signed: float | None = amount
+    elif amount < 0 or _DEBIT.search(kind):
+        signed = -abs(amount)
+    else:
+        signed = None
+    name = " ".join(str(raw.get("megnevezes") or "").split())
+    return Item(str(raw["id"]), "-".join(date.groups()), signed, raw.get("konyvelt") is False, name or None)
+
+
+def item_kind(raw: Any) -> str:
+    """Hibakereséshez: a tétel fajtája és előjele, név, dátum és összeg nélkül."""
+    if not isinstance(raw, dict):
+        return type(raw).__name__
+    amount = _money(raw.get("osszeg"))
+    kind = re.sub(r"\d", "9", str(raw.get("tipus")))[:30]
+    return f"{kind} {'?' if amount is None else '-' if amount < 0 else '+'} könyvelt={raw.get('konyvelt')}"
+
+
 def parse_balance(page: Any) -> Balance:
     """Kiveszi az összegeket az egyenleg oldal válaszából."""
     summary = page.get("egyenlegOsszesites") if isinstance(page, dict) else None
     free = _number(summary.get("szabadonFelhasznalhatoOsszeg")) if isinstance(summary, dict) else None
     if free is None:
         raise PortalError("A válaszban nincs egyenleg")
+    rows = page.get("szamlaforgalom")
+    years = page.get("osszesitettEvek")
+    this_year = str(dt_util.now().year)
+    year = next(
+        (y for y in (years if isinstance(years, list) else []) if isinstance(y, dict) and str(y.get("ev")) == this_year), {}
+    )
+    spent = _money(year.get("osszesTerheles"))
+    items = [i for i in map(parse_item, rows if isinstance(rows, list) else []) if i]
     return Balance(
         free=free,
         self_help=_number(summary.get("onsegelyezoEgyenlegOsszeg")),
         unused_tax_credit=_number(summary.get("kihasznalatlanAdokedvezmenyOsszeg")),
+        used_tax_credit=_number(summary.get("kihasznaltAdokedvezmenyOsszeg")),
+        payable_for_tax_credit=_number(summary.get("maxBefizetendoOsszeg")),
+        spent_this_year=None if spent is None else abs(spent),
+        topped_up_this_year=_money(year.get("osszesJovairas")),
+        items=sorted(items, key=lambda i: i.date, reverse=True),
     )
 
 
@@ -64,6 +117,7 @@ class PortalClient:
         self._password = password
         self._base = base
         self.last_structure: Any = None
+        self.last_kinds: list[str] = []
 
     async def _post(self, path: str, body: Any = None) -> tuple[int, Any]:
         headers = {"Accept": "application/json", "Origin": self._base, "Referer": f"{self._base}/login"}
@@ -109,6 +163,8 @@ class PortalClient:
             if status != 200:
                 raise PortalError(f"egyenleg: HTTP {status}")
             self.last_structure = structure(page)
+            rows = page.get("szamlaforgalom") if isinstance(page, dict) else None
+            self.last_kinds = [item_kind(r) for r in rows] if isinstance(rows, list) else []
             return parse_balance(page)
         finally:
             try:

@@ -7,7 +7,7 @@ let Card;
 globalThis.window = {};
 globalThis.HTMLElement = class { attachShadow() { return (this.shadowRoot = { innerHTML: "", querySelectorAll: () => [], querySelector: () => null }); } };
 globalThis.customElements = { get: () => Card, define: (_, c) => { Card = c; } };
-(0, eval)(readFileSync(new URL("../card/egeszsegpenztar-card.js", import.meta.url), "utf8"));
+(0, eval)(readFileSync(new URL("../custom_components/egeszsegpenztar_hu/frontend/egeszsegpenztar-card.js", import.meta.url), "utf8"));
 
 const hass = (...ids) => {
   const h = { entities: {}, states: {}, devices: {} };
@@ -38,4 +38,18 @@ test("device_id csak egyet mutat", () => {
 test("tagság nélkül és rossz device_id-vel", () => {
   assert.match(rajz({}, hass()), /Pénztár hozzáadása/);
   assert.match(rajz({ device_id: "z" }, hass(["a", "1000"])), /nem található/);
+});
+test("tételek: név, irány, elrejtés", () => {
+  const h = hass(["a", "1000"]);
+  h.entities.t = { platform: "egeszsegpenztar_hu", translation_key: "last_item", entity_id: "t", device_id: "a" };
+  h.states.t = { state: "-300", attributes: { items: [{ date: "2026-12-22", amount: -300, balance: 1000, pending: true, name: "<b>Patika" }, { date: "2026-12-01", amount: 500, balance: 1300, pending: false }] } };
+  const s = rajz({}, h);
+  assert.match(s, /&#60;b&#62;Patika/); assert.match(s, /zárolva/); assert.match(s, /Jóváírás<\/b>/); assert.match(s, /maradt 1\u00a0300/);
+  assert.doesNotMatch(rajz({ items: 0 }, h), /Utolsó tételek/);
+  assert.doesNotMatch(rajz({ items: 1 }, h), /maradt 1\u00a0300/);
+});
+test("kódmező csak kézi módban", () => {
+  const h = hass(["a", "1000"]); assert.doesNotMatch(rajz({}, h), /<form/);
+  h.entities.c = { platform: "egeszsegpenztar_hu", translation_key: "code", entity_id: "text.c", device_id: "a" }; h.states.c = { state: "unknown", attributes: {} };
+  assert.match(rajz({}, h), /data-c="text&#46;c"|data-c="text\.c"/);
 });
