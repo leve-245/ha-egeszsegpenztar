@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Egészségpénztár",
+        "description": "A pénztár ügyfélportáljának belépési adatai. Az integráció csak olvas. A jelszó ebben a Home Assistantban tárolódik, és a mentésekbe is bekerül. {detail}",
+        "data": {
+          "fund": "Pénztár",
+          "username": "Tagi azonosító vagy e-mail-cím",
+          "password": "Jelszó"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Új jelszó kell",
+        "description": "A portál visszautasította a belépést. Add meg a jelenlegi jelszavadat. {detail}",
+        "data": {
+          "password": "Jelszó"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "A portál visszautasította a belépést. Próbáld ki az adatokat a portálon, mielőtt újra megadod.",
+      "cannot_connect": "A portál nem érhető el, vagy ismeretlen választ adott.",
+      "captcha": "A portál robotellenőrzést kér, így nem kérdezhető le."
+    },
+    "abort": {
+      "already_configured": "Ez a tagság már hozzá van adva.",
+      "reauth_successful": "A jelszó frissítve."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Szabad egyenleg"
+      },
+      "self_help": {
+        "name": "Ebből önsegélyező"
+      },
+      "unused_tax_credit": {
+        "name": "Kihasználatlan adókedvezmény"
+      },
+      "spent_this_month": {
+        "name": "Költés e hónapban"
+      },
+      "topped_up_this_month": {
+        "name": "Jóváírás e hónapban"
+      },
+      "last_change": {
+        "name": "Utolsó változás"
+      },
+      "last_reading": {
+        "name": "Utolsó lekérdezés"
+      }
+    },
+    "event": {
+      "transaction": {
+        "name": "Tranzakció",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "spending": "Költés",
+              "top_up": "Jóváírás"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Frissítés"
+      }
+    }
+  }
+}
